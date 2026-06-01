@@ -1,0 +1,41 @@
+{% if dossiers %}
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Dossier ID</th>
+            <th>Target Alias</th>
+            <th>Profiles</th>
+            <th>Bio Hits</th>
+            <th>Status</th>
+            <th>Timestamp</th>
+            <th style="text-align:right;">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for d in dossiers %}
+        <tr data-id="{{ d.id }}">
+            <td class="text-mono text-cyan text-sm">{{ d.id }}</td>
+            <td style="font-weight:600;">{{ d.alias }}</td>
+            <td class="text-mono text-emerald">{{ d.profile_hits }}</td>
+            <td class="text-mono text-rose">{{ d.biometric_hits }}</td>
+            <td><span class="badge badge-ok">{{ d.status }}</span></td>
+            <td class="text-muted text-mono text-xs">{{ d.timestamp }}</td>
+            <td style="text-align:right;">
+                <button class="btn btn-primary btn-xs" onclick="viewDossier('{{ d.id }}')" style="margin-right:.3rem;">
+                    <i class="fas fa-eye"></i> VIEW
+                </button>
+                <button class="btn btn-danger btn-xs" onclick="deleteDossier('{{ d.id }}')">
+                    <i class="fas fa-trash-can"></i>
+                </button>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-folder-open"></i>
+    <h3>No Dossiers Found</h3>
+    <p>Complete a search from the C2 Dashboard to auto-generate an intelligence dossier.</p>
+</div>
+{% endif %}

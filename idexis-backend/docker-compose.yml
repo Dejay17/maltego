@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  idexis:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - ENVIRONMENT=production
+      - FLASK_DEBUG=false
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+      - ./logs:/app/logs
+    restart: always
+
+volumes:
+  data:
+  uploads:
+  logs:

@@ -1,0 +1,118 @@
+{% extends "layout.html" %}
+{% block title %}INVESTIGATIONS{% endblock %}
+{% block page_title %}Investigations{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+
+    <!-- Header bar -->
+    <div class="panel panel-sm mb-4 flex justify-between items-center">
+        <div>
+            <div class="text-mono text-amber" style="font-size:.75rem; letter-spacing:2px; text-transform:uppercase; margin-bottom:.2rem;">
+                TARGET DOSSIERS
+            </div>
+            <div class="text-secondary text-sm">Intelligence dossiers are auto-saved on scan completion.</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="refreshTable()" id="refresh-btn">
+            <i class="fas fa-rotate"></i> REFRESH
+        </button>
+    </div>
+
+    <!-- Main table -->
+    <div id="dossier-table-wrap" class="panel p-0" style="overflow:hidden;">
+        {% include 'partials/dossier_table.html' %}
+    </div>
+
+    <!-- Detail drawer (hidden until a dossier is clicked) -->
+    <div id="detail-drawer" class="panel fade-in mt-4" style="display:none;">
+        <div class="flex justify-between items-center mb-4">
+            <div class="panel-title mb-0">
+                <i class="fas fa-file-lines" style="color:var(--amber);"></i>
+                DOSSIER DETAIL
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="closeDetail()">
+                <i class="fas fa-xmark"></i> CLOSE
+            </button>
+        </div>
+        <div id="detail-content" class="terminal" style="min-height:200px; max-height:480px; overflow-y:auto; font-size:.8rem;"></div>
+    </div>
+</div>
+
+<script>
+    function refreshTable() {
+        const btn = document.getElementById('refresh-btn');
+        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Refreshing...';
+        btn.disabled = true;
+        fetch('/api/cases/list')
+            .then(r => r.text())
+            .then(html => {
+                document.getElementById('dossier-table-wrap').innerHTML = html;
+            })
+            .finally(() => {
+                btn.innerHTML = '<i class="fas fa-rotate"></i> REFRESH';
+                btn.disabled = false;
+            });
+    }
+
+    function viewDossier(id) {
+        const el = document.getElementById('detail-content');
+        el.innerHTML = '<div class="term-line"><span class="term-prefix">></span><span class="term-warn">LOADING DOSSIER...</span></div>';
+        document.getElementById('detail-drawer').style.display = 'block';
+        document.getElementById('detail-drawer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        fetch(`/api/cases/${id}`)
+            .then(r => r.json())
+            .then(({ dossier: d }) => {
+                if (!d) { el.innerHTML = '<span class="term-err">>> DOSSIER NOT FOUND.</span>'; return; }
+                const pr = d.results?.profiles || [];
+                const bi = d.results?.biometrics || [];
+                let html = `
+                    <div class="term-line mb-2">
+                        <span class="term-prefix">></span>
+                        <span class="term-ok">DOSSIER ${d.id} · TARGET: ${d.alias}</span>
+                    </div>
+                    <div class="term-line mb-4 term-dim">> ${d.timestamp} · PROFILES: ${d.profile_hits} · BIO: ${d.biometric_hits}</div>
+                    <div style="border-top:1px solid var(--b-subtle); margin:1rem 0;"></div>
+                `;
+                if (pr.length) {
+                    html += `<div class="term-line mb-2"><span class="term-prefix">></span><span class="text-cyan">OSINT PROFILES (${pr.length})</span></div>`;
+                    pr.forEach(p => {
+                        html += `<div class="term-line mb-1">
+                            <span class="term-prefix">&nbsp;</span>
+                            <span class="text-amber">[${(p.platform||'?').toUpperCase()}]</span>
+                            &nbsp;<a href="${p.url}" target="_blank" style="color:var(--cyan);">${p.url}</a>
+                            &nbsp;<span class="term-dim">// CONF: ${p.confidence||'?'}</span>
+                        </div>`;
+                    });
+                }
+                if (bi.length) {
+                    html += `<div class="term-line mt-4 mb-2"><span class="term-prefix">></span><span class="text-rose">BIOMETRIC TRACES (${bi.length})</span></div>`;
+                    bi.forEach(b => {
+                        const m = b.metadata || {};
+                        html += `<div class="term-line mb-1">
+                            <span class="term-prefix">&nbsp;</span>
+                            <span class="text-rose">[BIO]</span>
+                            &nbsp;Age: <span class="term-ok">${m.age||'?'}</span>
+                            &nbsp;Gender: <span class="term-ok">${m.gender||'?'}</span>
+                            &nbsp;Emotion: <span class="term-ok">${m.emotion||'?'}</span>
+                        </div>`;
+                    });
+                }
+                if (!pr.length && !bi.length) html += '<div class="term-line term-dim">>> No intelligence data in this dossier.</div>';
+                el.innerHTML = html;
+            })
+            .catch(() => { el.innerHTML = '<span class="term-err">>> FETCH FAILED.</span>'; });
+    }
+
+    function deleteDossier(id) {
+        if (!confirm(`Permanently delete dossier ${id}?`)) return;
+        fetch(`/api/cases/${id}`, { method: 'DELETE' })
+            .then(() => refreshTable())
+            .then(() => closeDetail());
+    }
+
+    function closeDetail() {
+        document.getElementById('detail-drawer').style.display = 'none';
+    }
+</script>
+{% endblock %}

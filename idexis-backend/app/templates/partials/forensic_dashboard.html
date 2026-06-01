@@ -1,0 +1,52 @@
+<div class="grid-stack" style="margin-top: 20px;">
+    {% if facial_match %}
+    <div class="terminal-card" style="grid-column: span 6; border-color: var(--neon-red);">
+        <div class="terminal-header" style="background: var(--neon-red); border: none;">
+            <div class="terminal-title" style="color: #000; font-weight: 800;">BIOMETRIC_MATCH_DETECTED</div>
+        </div>
+        <div class="terminal-body fcol gap-3">
+            <div style="display:flex; gap: 15px; align-items:center;">
+                {% if facial_match.face_crop %}
+                <img src="data:image/jpeg;base64,{{ facial_match.face_crop }}"
+                    style="width:80px; height:80px; border: 2px solid var(--neon-red); object-fit: cover;">
+                {% endif %}
+                <div class="fcol">
+                    <div
+                        style="font-family: var(--font-data); font-size: 18px; font-weight: 700; color: var(--pure-white);">
+                        {{ facial_match.name|upper or 'UNKNOWN_ENTITY' }}</div>
+                    <div style="font-family: var(--font-data); font-size: 10px; color: var(--mute-gray);">SOURCE: {{
+                        facial_match.source|upper or 'IRIS_G2_ENGINE' }}</div>
+                    <div class="status-pill status-online" style="align-self: flex-start; margin-top: 5px;">CONFIDENCE:
+                        {{ facial_match.confidence }}%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if audit %}
+    <div class="terminal-card" style="grid-column: span 6;">
+        <div class="terminal-header">
+            <div class="terminal-title">Forensic Audit Seal</div>
+            <div class="terminal-badge">SIGNED</div>
+        </div>
+        <div class="terminal-body fcol gap-2">
+            <div class="details-item" style="padding: 0; border: none; margin-bottom: 5px;">
+                <div class="details-key">INTEGRITY_HASH</div>
+                <div class="details-val" style="font-size: 10px; color: var(--neon-red);">{{ audit.hash }}</div>
+            </div>
+            <div class="details-item" style="padding: 0; border: none; margin-bottom: 5px;">
+                <div class="details-key">TIME_OF_ATTESTATION</div>
+                <div class="details-val">{{ audit.timestamp }}</div>
+            </div>
+            <div style="font-family: var(--font-data); font-size: 10px; color: #00ff00; margin-top: 5px;">✓
+                CRYPTOGRAPHIC_VALIDATION_PASSED</div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% else %}
+<div style="padding: 20px; text-align:center; font-family:var(--font-data); font-size: 11px; color: var(--mute-gray);">
+    NO_FORENSIC_OVERLAY_DATA_AVAILABLE
+</div>
+{% endif %}

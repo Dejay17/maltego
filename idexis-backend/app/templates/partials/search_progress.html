@@ -1,0 +1,31 @@
+<!-- IDEXIS Search Progress — Initial Render
+     No prewritten log lines. The only content here is structural.
+     The HTMX poll will replace this entirely with real log output. -->
+<div id="progress-shell"
+     hx-get="/api/search/poll/{{ task_id }}"
+     hx-trigger="load delay:1s"
+     hx-swap="outerHTML">
+
+    <div class="panel panel-sm mb-4 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <i class="fas fa-circle-notch fa-spin text-cyan"></i>
+            <div>
+                <div class="text-mono text-sm text-cyan" style="letter-spacing:1px;">
+                    NEXUS ACQUISITION ENGAGED
+                </div>
+                <div class="text-muted text-xs text-mono">TASK: {{ task_id[:12] }}...</div>
+            </div>
+        </div>
+        <span class="badge badge-warn">SCANNING</span>
+    </div>
+
+    <div class="scan-bar mb-4"></div>
+
+    <!-- Terminal: EMPTY until real events arrive from the backend -->
+    <div class="terminal" style="height:180px; display:flex; align-items:center; justify-content:center;">
+        <span class="text-muted text-mono text-sm">
+            <i class="fas fa-circle-notch fa-spin" style="margin-right:.5rem;"></i>
+            Engines initializing — polling for real-time output...
+        </span>
+    </div>
+</div>

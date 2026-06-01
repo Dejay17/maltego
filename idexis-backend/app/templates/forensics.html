@@ -1,0 +1,105 @@
+{% extends "layout.html" %}
+{% block title %}AURA FORENSICS{% endblock %}
+{% block page_title %}Aura Forensics{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="grid-2 gap-4 mb-6">
+
+        <!-- Upload Panel -->
+        <div class="panel">
+            <div class="panel-title">
+                <i class="fas fa-microscope" style="color:var(--rose);"></i>
+                ARTIFACT METADATA EXTRACTOR
+            </div>
+            <p class="text-secondary text-sm mb-6">
+                Extracts EXIF metadata from submitted media files — GPS coordinates, device model, timestamps, and embedded technical fingerprints.
+            </p>
+
+            <form id="aura-form"
+                  hx-post="/api/forensics"
+                  hx-target="#forensic-output"
+                  hx-encoding="multipart/form-data"
+                  hx-on::before-request="auraStart()"
+                  hx-on::after-request="auraEnd()">
+
+                <div class="field-group mb-6">
+                    <label class="field-label" for="audit-file">
+                        <i class="fas fa-image" style="color:var(--rose);"></i> Upload Media Artifact
+                    </label>
+                    <!-- Drop zone + file input -->
+                    <div id="drop-zone" class="file-input" style="text-align:center; padding:2rem 1rem; cursor:pointer;"
+                         onclick="document.getElementById('audit-file').click()"
+                         ondragover="event.preventDefault(); this.style.borderColor='var(--rose)'"
+                         ondragleave="this.style.borderColor=''"
+                         ondrop="onDrop(event)">
+                        <i class="fas fa-cloud-arrow-up" style="font-size:2rem; color:var(--rose); margin-bottom:.5rem; display:block;"></i>
+                        <span class="text-secondary text-sm">Drop image here or <span style="color:var(--rose);">click to browse</span></span><br>
+                        <span id="file-name" class="text-muted text-xs mt-2" style="display:block;">No file selected</span>
+                    </div>
+                    <input id="audit-file" type="file" name="artifact" accept="image/*" style="display:none;"
+                           onchange="document.getElementById('file-name').textContent = this.files[0]?.name || 'No file selected'">
+                </div>
+
+                <button type="submit" class="btn btn-danger" id="aura-btn" style="width:100%;">
+                    <i class="fas fa-fingerprint"></i> ANALYZE ARTIFACT
+                </button>
+            </form>
+        </div>
+
+        <!-- Capability Info -->
+        <div class="panel">
+            <div class="panel-title"><i class="fas fa-info-circle"></i> AURA ENGINE CAPABILITIES</div>
+            <div class="flex-col gap-3">
+                {% for cap in [
+                    ('fa-map-location-dot', 'amber', 'GPS Coordinates', 'Extracts latitude/longitude if embedded'),
+                    ('fa-camera', 'cyan', 'Device Fingerprint', 'Camera model, software version, firmware'),
+                    ('fa-clock', 'emerald', 'Timestamp Audit', 'Original capture date, modification dates'),
+                    ('fa-ruler', 'violet', 'Dimension & Format', 'Image resolution, color profile, DPI'),
+                    ('fa-code', 'cyan', 'Raw EXIF Dump', 'All technical tags and values')
+                ] %}
+                <div class="flex items-center gap-3" style="padding:.6rem 0; border-bottom:1px solid var(--b-subtle);">
+                    <div style="width:34px; height:34px; border-radius:8px; background:rgba(0,200,255,0.08); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        <i class="fas {{ cap[0] }} text-{{ cap[1] }}"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight:600; font-size:.85rem; color:var(--t-primary);">{{ cap[2] }}</div>
+                        <div class="text-muted text-xs">{{ cap[3] }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Output -->
+    <div id="forensic-output" class="terminal" style="min-height:250px; display:flex; align-items:center; justify-content:center;">
+        <span class="text-muted text-mono text-sm opacity-60">Upload an image artifact above and click Analyze to begin extraction.</span>
+    </div>
+</div>
+
+<script>
+    function onDrop(e) {
+        e.preventDefault();
+        document.getElementById('drop-zone').style.borderColor = '';
+        const f = e.dataTransfer.files[0];
+        if (f) {
+            const input = document.getElementById('audit-file');
+            const dt = new DataTransfer();
+            dt.items.add(f);
+            input.files = dt.files;
+            document.getElementById('file-name').textContent = f.name;
+        }
+    }
+    function auraStart() {
+        document.getElementById('aura-btn').disabled = true;
+        document.getElementById('aura-btn').innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> EXTRACTING...';
+        document.getElementById('forensic-output').innerHTML =
+            '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--t-muted);font-family:var(--f-mono);font-size:.82rem;"><i class="fas fa-circle-notch fa-spin" style="margin-right:.5rem;"></i> Aura engine running EXIF extraction — awaiting real output...</div>';
+    }
+    function auraEnd() {
+        document.getElementById('aura-btn').disabled = false;
+        document.getElementById('aura-btn').innerHTML = '<i class="fas fa-fingerprint"></i> ANALYZE ARTIFACT';
+    }
+</script>
+{% endblock %}

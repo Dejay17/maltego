@@ -1,0 +1,24 @@
+# IDEXIS MVP Requirements
+# Python 3.10+
+
+# --- Web Framework ---
+Flask==3.0.0
+Flask-Cors==4.0.0
+Werkzeug==3.0.1
+
+# --- OSINT Engine ---
+aiohttp==3.9.1
+ddgs>=9.0.0                # formerly duckduckgo-search (renamed)
+
+# --- Forensics ---
+Pillow>=10.0.0          # EXIF extraction for Aura engine
+
+# --- Biometric Engine ---
+opencv-python-headless==4.9.0.80
+numpy==1.26.4
+deepface==0.0.91
+retina-face==0.0.17
+tf-keras==2.15.0        # TF backend for deepface
+
+# --- Networking / Misc ---
+requests>=2.31.0

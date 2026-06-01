@@ -1,0 +1,10 @@
+{
+  "theme": "light",
+  "auto_cache": true,
+  "facial_threshold": 0.70,
+  "gpt5_mini_enabled": true,
+  "gpt5_mini_for_all_clients": true,
+  "tineye_api_key": "YOUR_TINEYE_API_KEY_HERE",
+  "google_cse_api_key": "YOUR_GOOGLE_CSE_API_KEY_HERE",
+  "google_cse_cx": "YOUR_GOOGLE_CSE_CX_HERE"
+}

@@ -1,0 +1,162 @@
+{% if results %}
+<div class="fade-in">
+
+    <!-- Summary header -->
+    <div class="panel panel-sm mb-4 flex justify-between items-center">
+        <div>
+            <div class="text-mono text-sm" style="color:var(--t-muted); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:.2rem;">
+                ACQUISITION SUMMARY
+            </div>
+            <div class="flex gap-3 items-center">
+                <span class="badge badge-ok"><i class="fas fa-user-group"></i> {{ results.profiles|length }} PROFILES</span>
+                <span class="badge badge-danger"><i class="fas fa-eye"></i> {{ results.biometrics|length }} BIO TRACES</span>
+                {% if dossier_id %}<span class="badge badge-info"><i class="fas fa-folder"></i> DOSSIER: {{ dossier_id }}</span>{% endif %}
+            </div>
+        </div>
+        <a href="/graph" class="btn btn-primary btn-sm">
+            <i class="fas fa-diagram-project"></i> VIEW FUSION GRAPH
+        </a>
+    </div>
+
+    <!-- OSINT Profiles -->
+    {% if results.profiles %}
+    <div class="text-mono mb-3" style="font-size:.68rem; letter-spacing:2px; color:var(--t-muted); text-transform:uppercase;">
+        <i class="fas fa-globe" style="color:var(--cyan); margin-right:.4rem;"></i> OSINT PROFILE HITS
+    </div>
+    {% for match in results.profiles %}
+    <div class="result-card">
+        <!-- Platform badge -->
+        <div class="flex justify-between items-start mb-2">
+            <div class="flex items-center gap-2">
+                {% if match.platform == 'linkedin' %}
+                    <i class="fab fa-linkedin" style="color:#0A66C2; font-size:1.1rem;"></i>
+                {% elif match.platform == 'github' %}
+                    <i class="fab fa-github" style="font-size:1.1rem;"></i>
+                {% elif match.platform in ['twitter', 'x'] %}
+                    <i class="fab fa-x-twitter" style="font-size:1.1rem;"></i>
+                {% elif match.platform == 'instagram' %}
+                    <i class="fab fa-instagram" style="color:#E1306C; font-size:1.1rem;"></i>
+                {% elif match.platform == 'reddit' %}
+                    <i class="fab fa-reddit-alien" style="color:#FF4500; font-size:1.1rem;"></i>
+                {% elif match.platform == 'tiktok' %}
+                    <i class="fab fa-tiktok" style="font-size:1.1rem;"></i>
+                {% else %}
+                    <i class="fas fa-user-tag" style="color:var(--t-muted); font-size:1.1rem;"></i>
+                {% endif %}
+                <span style="font-weight:700; color:var(--t-primary); font-size:.95rem;">
+                    {{ match.platform|upper }} · {{ match.username or 'ENTITY_UNLABELED' }}
+                </span>
+                {% if match.category %}
+                <span class="badge badge-info" style="font-size:.58rem;">{{ match.category|upper }}</span>
+                {% endif %}
+            </div>
+            <div class="flex items-center gap-2">
+                {% set c = match.confidence|lower %}
+                {% if 'very' in c or 'high' in c %}
+                    <span class="badge badge-ok">{{ c|upper }}</span>
+                {% elif 'low' in c %}
+                    <span class="badge badge-danger">{{ c|upper }}</span>
+                {% else %}
+                    <span class="badge badge-warn">{{ c|upper }}</span>
+                {% endif %}
+                <a href="{{ match.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-xs">
+                    <i class="fas fa-arrow-up-right-from-square"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- URL -->
+        <div class="text-mono text-cyan truncate mb-2" style="font-size:.78rem;">
+            {{ match.url }}
+        </div>
+
+        <!-- Metadata snippets -->
+        {% if match.metadata %}
+        <div class="terminal" style="padding:.7rem 1rem; margin-top:.5rem; font-size:.75rem;">
+            {% if match.metadata.snippet %}
+                <div class="term-line mb-1">
+                    <span class="term-prefix">></span>
+                    <span class="term-info">{{ match.metadata.snippet }}</span>
+                </div>
+            {% endif %}
+            {% if match.metadata.extracted_emails %}
+                <div class="term-line mb-1">
+                    <span class="term-prefix">></span>
+                    <span class="text-amber">EMAILS: {{ match.metadata.extracted_emails|join(', ') }}</span>
+                </div>
+            {% endif %}
+            {% if match.metadata.potential_aliases %}
+                <div class="term-line mb-1">
+                    <span class="term-prefix">></span>
+                    <span class="text-violet">ALIASES: {{ match.metadata.potential_aliases|join(', ') }}</span>
+                </div>
+            {% endif %}
+            {% if match.metadata.correlation %}
+                <div class="term-line">
+                    <span class="term-prefix">></span>
+                    <span class="text-emerald">CORRELATED: {{ match.metadata.correlation }}</span>
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <!-- Biometrics -->
+    {% if results.biometrics %}
+    <div class="text-mono mb-3 mt-6" style="font-size:.68rem; letter-spacing:2px; color:var(--t-muted); text-transform:uppercase;">
+        <i class="fas fa-eye" style="color:var(--rose); margin-right:.4rem;"></i> BIOMETRIC TRACE ANALYSIS
+    </div>
+    {% for b in results.biometrics %}
+    <div class="result-card bio">
+        <div class="flex justify-between items-center mb-2">
+            <span style="font-weight:700; color:var(--rose);">BIOMETRIC HIT CONFIRMED</span>
+            <span class="badge badge-danger">HIGH CONFIDENCE</span>
+        </div>
+        {% if b.metadata %}
+        <div class="grid-3 gap-3 mt-2">
+            <div class="panel panel-sm" style="padding:.8rem; text-align:center;">
+                <div class="text-muted text-xs mb-1">AGE ESTIMATE</div>
+                <div class="text-emerald font-bold" style="font-size:1.3rem;">{{ b.metadata.age or '?' }}</div>
+            </div>
+            <div class="panel panel-sm" style="padding:.8rem; text-align:center;">
+                <div class="text-muted text-xs mb-1">GENDER</div>
+                <div class="text-cyan font-bold" style="font-size:1rem;">{{ (b.metadata.gender or '?')|upper }}</div>
+            </div>
+            <div class="panel panel-sm" style="padding:.8rem; text-align:center;">
+                <div class="text-muted text-xs mb-1">DOMINANT EMOTION</div>
+                <div class="text-amber font-bold" style="font-size:.9rem;">{{ (b.metadata.emotion or '?')|upper }}</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if not results.profiles and not results.biometrics %}
+    <div class="empty-state">
+        <i class="fas fa-ghost"></i>
+        <h3>Zero Targets Correlated</h3>
+        <p>The sensor sweep did not yield verifiable targets. Broaden your search parameters.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Push graph data to sessionStorage -->
+<script>
+(function() {
+    const g = {{ graph_data | tojson }};
+    if (g && g.nodes && g.nodes.length > 1) {
+        sessionStorage.setItem('idexis_graph', JSON.stringify(g));
+    }
+})();
+</script>
+
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-ghost"></i>
+    <h3>Zero Targets Correlated</h3>
+    <p>The sensor sweep did not return results. Verify parameters and retry.</p>
+</div>
+{% endif %}

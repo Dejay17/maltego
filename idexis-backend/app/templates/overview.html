@@ -1,0 +1,175 @@
+{% extends "layout.html" %}
+{% block title %}C2 DASHBOARD{% endblock %}
+{% block page_title %}C2 Dashboard{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+
+    <!-- ── Top Row ── -->
+    <div class="flex gap-4 mb-6" style="align-items: flex-start;">
+
+        <!-- ── Target Acquisition Form ── -->
+        <div class="panel flex-1">
+            <div class="panel-title">
+                <i class="fas fa-satellite-dish"></i>
+                TARGET ACQUISITION MATRIX
+            </div>
+
+            <form id="acq-form"
+                  hx-post="/api/search"
+                  hx-target="#acq-output"
+                  hx-encoding="multipart/form-data"
+                  hx-on:htmx:before-request="onScanStart()"
+                  hx-on:htmx:after-request="onScanEnd()">
+
+                <div class="grid-2 mb-4">
+                    <div class="field-group">
+                        <label class="field-label" for="f-username">
+                            <i class="fas fa-at"></i> Alias / Handle
+                        </label>
+                        <input id="f-username" type="text" name="username" class="input"
+                               placeholder="e.g. ghost_recon99" autocomplete="off">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="f-fullname">
+                            <i class="fas fa-id-card"></i> Full Name
+                        </label>
+                        <input id="f-fullname" type="text" name="full_name" class="input"
+                               placeholder="Legal or common name" autocomplete="off">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="f-email">
+                            <i class="fas fa-envelope"></i> Email Address
+                        </label>
+                        <input id="f-email" type="email" name="email" class="input"
+                               placeholder="target@domain.tld" autocomplete="off">
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="f-phone">
+                            <i class="fas fa-mobile-screen"></i> Phone Number
+                        </label>
+                        <input id="f-phone" type="tel" name="phone" class="input"
+                               placeholder="+1 XXX XXX XXXX" autocomplete="off">
+                    </div>
+                </div>
+
+                <hr class="divider">
+
+                <div class="field-group mb-4">
+                    <label class="field-label" for="f-image">
+                        <i class="fas fa-face-viewfinder" style="color:var(--rose);"></i>
+                        Biometric Artifact
+                        {% if status.bio_ok %}
+                            <span class="badge badge-ok" style="margin-left:.5rem;">IRIS READY</span>
+                        {% else %}
+                            <span class="badge badge-danger" style="margin-left:.5rem;">IRIS OFFLINE</span>
+                        {% endif %}
+                    </label>
+                    <input id="f-image" type="file" name="image" class="file-input" accept="image/*">
+                    <div class="text-muted text-xs mt-2" style="padding-left:.2rem;">
+                        JPG / PNG · Max 16 MB · Biometric analysis requires RetinaFace or DeepFace to be installed.
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center">
+                    <div class="text-xs text-muted text-mono">
+                        {% if status.osint_ok %}
+                            {{ status.osint_platforms }} OSINT VECTORS ARMED
+                        {% else %}
+                            OSINT ENGINE UNAVAILABLE
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn-strike btn" id="strike-btn">
+                        <i class="fas fa-bolt"></i>
+                        <span>INITIATE STRIKE</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- ── Telemetry Panel — All values come from `status` (live probe) ── -->
+        <div class="panel" style="width:270px; flex-shrink:0;">
+            <div class="panel-title">
+                <i class="fas fa-chart-line"></i>
+                LIVE SYSTEM TELEMETRY
+            </div>
+
+            <div class="telem-row">
+                <span class="telem-key">OSINT Vectors</span>
+                <span class="telem-val {% if status.osint_ok %}text-emerald{% else %}text-rose{% endif %}">
+                    {{ status.osint_platforms }} PLATFORMS
+                </span>
+            </div>
+            <div class="telem-row">
+                <span class="telem-key">Shadow Engine</span>
+                <span class="telem-val {% if status.shadow_ok %}text-cyan{% else %}text-rose{% endif %}">
+                    {{ status.shadow_label }}
+                </span>
+            </div>
+            <div class="telem-row">
+                <span class="telem-key">Biometric Core</span>
+                <span class="telem-val {% if status.bio_ok %}text-cyan{% else %}text-rose{% endif %} truncate"
+                      style="max-width:150px;" title="{{ status.bio_label }}">
+                    {{ status.bio_label }}
+                </span>
+            </div>
+            <div class="telem-row">
+                <span class="telem-key">EXIF/Forensics</span>
+                <span class="telem-val {% if status.aura_ok %}text-emerald{% else %}text-rose{% endif %}">
+                    {% if status.aura_ok %}Pillow ACTIVE{% else %}UNAVAILABLE{% endif %}
+                </span>
+            </div>
+            <div class="telem-row">
+                <span class="telem-key">Storage</span>
+                <span class="telem-val {% if status.storage_ok %}text-emerald{% else %}text-rose{% endif %}">
+                    {{ status.storage_label }}
+                </span>
+            </div>
+            <div class="telem-row">
+                <span class="telem-key">Saved Dossiers</span>
+                <span class="telem-val text-amber">{{ status.dossier_count }}</span>
+            </div>
+
+            <hr class="divider">
+
+            <!-- Side terminal — starts EMPTY, JS only writes real events -->
+            <div class="terminal" id="side-log" style="height:110px; font-size:.72rem; padding:.8rem; overflow-y:auto;"></div>
+        </div>
+    </div>
+
+    <!-- ── Output Zone — starts completely empty ── -->
+    <div id="acq-output" class="terminal" style="min-height:260px; display:flex; align-items:center; justify-content:center;">
+        <span class="text-muted text-mono text-sm opacity-60">Awaiting query — provide at least one target identifier above.</span>
+    </div>
+</div>
+
+<script>
+    function onScanStart() {
+        const btn = document.getElementById('strike-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i><span>SCANNING...</span>';
+        // Side log — only write real event
+        sideLog('Request dispatched to Nexus Core.', 'term-warn');
+        // Clear the output zone to show HTMX spinner
+        document.getElementById('acq-output').innerHTML =
+            '<span class="text-cyan text-mono text-sm"><i class="fas fa-circle-notch fa-spin"></i>&nbsp; Connecting to acquisition engine...</span>';
+    }
+
+    function onScanEnd() {
+        const btn = document.getElementById('strike-btn');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-bolt"></i><span>INITIATE STRIKE</span>';
+        sideLog('Response received.', 'term-ok');
+    }
+
+    function sideLog(msg, cls) {
+        const log = document.getElementById('side-log');
+        const ts  = new Date().toLocaleTimeString('en-GB', { hour12: false });
+        const el  = document.createElement('div');
+        el.className = 'term-line';
+        el.innerHTML = `<span class="term-prefix">${ts}</span><span class="${cls}">${msg}</span>`;
+        log.appendChild(el);
+        log.scrollTop = log.scrollHeight;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,48 @@
+<!-- IDEXIS Search Progress — Live Log Update -->
+<div id="progress-shell" class="fade-in"
+     hx-get="/api/search/poll/{{ task_id }}"
+     hx-trigger="load delay:1.2s"
+     hx-swap="outerHTML">
+
+    <div class="panel panel-sm mb-4 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <i class="fas fa-circle-notch fa-spin text-cyan"></i>
+            <div>
+                <div class="text-mono text-sm text-cyan" style="letter-spacing:1px;">
+                    ACQUISITION IN PROGRESS · {{ log|length }} EVENTS
+                </div>
+                <div class="text-muted text-xs text-mono">TASK: {{ task_id[:12] }}...</div>
+            </div>
+        </div>
+        <span class="badge badge-warn">LIVE</span>
+    </div>
+
+    <div class="scan-bar mb-4"></div>
+
+    <div class="terminal" id="live-log" style="height:220px; overflow-y:auto; font-size:.78rem;">
+        {% for line in log %}
+        <div class="term-line mb-1">
+            <span class="term-prefix">[{{ loop.index }}]</span>
+            {% if '[!]' in line or 'Error' in line %}
+                <span class="term-err">{{ line }}</span>
+            {% elif '✅' in line or 'Complete' in line or 'success' in line %}
+                <span class="term-ok">{{ line }}</span>
+            {% elif '[NEXUS]' in line %}
+                <span class="text-cyan">{{ line }}</span>
+            {% elif 'Vector' in line or 'vector' in line %}
+                <span class="text-violet">{{ line }}</span>
+            {% else %}
+                <span class="term-info">{{ line }}</span>
+            {% endif %}
+        </div>
+        {% endfor %}
+        <div class="term-line"><span class="term-prefix">&gt;</span><span class="term-dim term-blink"></span></div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const log = document.getElementById('live-log');
+        if (log) log.scrollTop = log.scrollHeight;
+    })();
+</script>

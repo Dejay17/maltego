@@ -1,0 +1,63 @@
+{% extends "layout.html" %}
+{% block title %}WRAITH RECON{% endblock %}
+{% block page_title %}Wraith Recon{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+
+    <div class="panel mb-6">
+        <div class="panel-title">
+            <i class="fas fa-crosshairs"></i>
+            AUTOMATED NETWORK RECONNAISSANCE
+        </div>
+        <p class="text-secondary text-sm mb-6">
+            Performs non-intrusive passive recon — DNS resolution, port surface mapping, HTTP header extraction, and SSL certificate analysis. No active exploits.
+        </p>
+
+        <form id="wraith-form"
+              hx-post="/api/recon"
+              hx-target="#recon-output"
+              hx-on::before-request="reconStart()"
+              hx-on::after-request="reconEnd()">
+
+            <div class="flex gap-3 mb-4" style="align-items: flex-end;">
+                <div class="field-group flex-1 mb-0">
+                    <label class="field-label" for="recon-target">
+                        <i class="fas fa-globe"></i> Target Domain or IP
+                    </label>
+                    <input id="recon-target" type="text" name="target" class="input"
+                           placeholder="e.g. example.com or 104.21.32.5">
+                </div>
+                <button type="submit" class="btn btn-primary" id="recon-btn">
+                    <i class="fas fa-satellite-dish"></i> SCAN TARGET
+                </button>
+            </div>
+
+            <!-- Scan type indicators -->
+            <div class="flex gap-2">
+                <span class="badge badge-info"><i class="fas fa-network-wired"></i> DNS</span>
+                <span class="badge badge-ok"><i class="fas fa-door-open"></i> PORTS</span>
+                <span class="badge badge-warn"><i class="fas fa-file-code"></i> HTTP HEADERS</span>
+                <span class="badge badge-purple"><i class="fas fa-lock"></i> SSL/TLS</span>
+            </div>
+        </form>
+    </div>
+
+    <div id="recon-output" class="terminal" style="min-height:380px; display:flex; align-items:center; justify-content:center;">
+        <span class="text-muted text-mono text-sm opacity-60">Enter a target domain or IP and press Scan Target to begin.</span>
+    </div>
+</div>
+
+<script>
+    function reconStart() {
+        document.getElementById('recon-btn').disabled = true;
+        document.getElementById('recon-btn').innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> SCANNING...';
+        document.getElementById('recon-output').innerHTML =
+            '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--t-muted);font-family:var(--f-mono);font-size:.82rem;"><i class="fas fa-circle-notch fa-spin" style="margin-right:.5rem;"></i> Wraith probes dispatched — awaiting real response...</div>';
+    }
+    function reconEnd() {
+        document.getElementById('recon-btn').disabled = false;
+        document.getElementById('recon-btn').innerHTML = '<i class="fas fa-satellite-dish"></i> SCAN TARGET';
+    }
+</script>
+{% endblock %}

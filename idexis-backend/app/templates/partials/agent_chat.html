@@ -1,0 +1,36 @@
+<div class="ai-bubble user">
+    {{ prompt }}
+</div>
+
+<div class="ai-bubble agent" id="response-{{ task_id or 'none' }}">
+    <div class="fcol gap-2">
+        <div class="frow aic gap-2"
+            style="font-size: 10px; color: var(--neon-red); font-family: var(--font-data); font-weight: 800; margin-bottom: 5px;">
+            <i class="fa-solid fa-microchip"></i> NEURAL_RESPONSE
+        </div>
+
+        <span style="font-size: 12px; line-height: 1.4;">{{ response }}</span>
+
+        {% if telemetry %}
+        <div
+            style="margin-top: 15px; background: rgba(0,0,0,0.4); border: 1px solid var(--glass-border); padding: 10px; border-radius: 4px;">
+            <div
+                style="font-family: var(--font-data); font-size: 9px; color: var(--neon-red); margin-bottom: 8px; font-weight: 800; letter-spacing: 1px;">
+                >_ INTERNAL_REASONING_LOG
+            </div>
+            <pre
+                style="font-family: var(--font-data); font-size: 9px; color: #888; white-space: pre-wrap; margin: 0; line-height: 1.5;">{{ telemetry }}</pre>
+        </div>
+        {% endif %}
+
+        {% if task_id %}
+        <div style="margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px;">
+            <div class="frow jcsb aic">
+                <span style="font-size: 9px; color: var(--mute-gray); font-family: var(--font-data);">TASK_ID: {{
+                    task_id[:12] }}...</span>
+                <span class="status-pill status-online" style="font-size: 8px;">ENGAGED</span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
